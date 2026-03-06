@@ -1,0 +1,7 @@
+defmodule FamilyAppWeb.PageController do
+  use FamilyAppWeb, :controller
+
+  def home(conn, _params) do
+    render(conn, :home)
+  end
+end

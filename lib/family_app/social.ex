@@ -1,0 +1,86 @@
+defmodule FamilyApp.Social do
+  @moduledoc """
+  The Social context.
+  """
+
+  import Ecto.Query, warn: false
+  alias FamilyApp.Repo
+
+  alias FamilyApp.Social.Post
+  alias FamilyApp.Social.Like
+
+  def list_posts do
+    from(p in Post,
+      order_by: [desc: p.inserted_at],
+      preload: [:user, :likes]
+    )
+    |> Repo.all()
+  end
+
+  def get_post!(id) do
+    Post
+    |> Repo.get!(id)
+    |> Repo.preload([:user, :likes])
+  end
+
+  def create_post(attrs \\ %{}) do
+    case %Post{}
+         |> Post.changeset(attrs)
+         |> Repo.insert() do
+      {:ok, post} ->
+        post = Repo.preload(post, :user)
+
+        Phoenix.PubSub.broadcast(
+          FamilyApp.PubSub,
+          "posts",
+          {:post_created, post}
+        )
+
+        {:ok, post}
+
+      error ->
+        error
+    end
+  end
+
+  def update_post(%Post{} = post, attrs) do
+    post
+    |> Post.changeset(attrs)
+    |> Repo.update()
+  end
+
+  def delete_post(%Post{} = post) do
+    Repo.delete(post)
+  end
+
+  def change_post(%Post{} = post, attrs \\ %{}) do
+    Post.changeset(post, attrs)
+  end
+
+  def like_post(user, post) do
+    %Like{}
+    |> Like.changeset(%{
+      user_id: user.id,
+      post_id: post.id
+    })
+    |> Repo.insert()
+    |> case do
+      {:ok, like} ->
+        Phoenix.PubSub.broadcast(
+          FamilyApp.PubSub,
+          "posts",
+          {:post_liked, post.id}
+        )
+
+        {:ok, like}
+
+      error ->
+        error
+    end
+  end
+
+  def count_likes(post_id) do
+    from(l in Like, where: l.post_id == ^post_id)
+    |> Repo.aggregate(:count)
+  end
+end
