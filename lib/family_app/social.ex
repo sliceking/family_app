@@ -57,22 +57,31 @@ defmodule FamilyApp.Social do
     Post.changeset(post, attrs)
   end
 
-  def like_post(user, post) do
-    %Like{}
-    |> Like.changeset(%{
-      user_id: user.id,
-      post_id: post.id
-    })
-    |> Repo.insert()
+  def toggle_like(user, post) do
+    existing =
+      Repo.get_by(Like,
+        user_id: user.id,
+        post_id: post.id
+      )
+
+    case existing do
+      nil ->
+        %Like{}
+        |> Like.changeset(%{user_id: user.id, post_id: post.id})
+        |> Repo.insert()
+
+      like ->
+        Repo.delete(like)
+    end
     |> case do
-      {:ok, like} ->
+      {:ok, _} ->
         Phoenix.PubSub.broadcast(
           FamilyApp.PubSub,
           "posts",
           {:post_liked, post.id}
         )
 
-        {:ok, like}
+        :ok
 
       error ->
         error

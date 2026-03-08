@@ -59,12 +59,21 @@ defmodule FamilyAppWeb.PostLive.Index do
     <!-- Actions -->
             <div class="p-4 space-y-2">
               <div class="p-4 flex items-center gap-4 text-sm">
+                <% liked =
+                  Enum.any?(post.likes, fn like ->
+                    like.user_id == @current_scope.user.id
+                  end) %>
+
                 <button
                   phx-click="like"
                   phx-value-id={post.id}
-                  class="flex items-center gap-1 hover:text-red-500"
+                  class={["flex items-center gap-1", liked && "text-red-500"]}
                 >
-                  ❤️
+                  <%= if liked do %>
+                    ❤️
+                  <% else %>
+                    🤍
+                  <% end %>
                 </button>
 
                 <span>
@@ -109,7 +118,7 @@ defmodule FamilyAppWeb.PostLive.Index do
     user = socket.assigns.current_scope.user
     post = Social.get_post!(id)
 
-    Social.like_post(user, post)
+    Social.toggle_like(user, post)
 
     {:noreply, socket}
   end
