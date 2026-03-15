@@ -10,6 +10,7 @@ defmodule FamilyApp.Accounts.User do
     field :authenticated_at, :utc_datetime, virtual: true
     has_many :posts, FamilyApp.Social.Post
     has_many :likes, FamilyApp.Social.Like
+    has_many :comments, FamilyApp.Social.Comment
     timestamps(type: :utc_datetime)
   end
 

@@ -80,6 +80,31 @@ defmodule FamilyAppWeb.PostLive.Index do
                   {length(post.likes)} likes
                 </span>
               </div>
+
+              <%!-- comments --%>
+              <div class="px-4 pb-3 space-y-2">
+                <%= for comment <- post.comments do %>
+                  <div class="text-sm">
+                    <span class="font-semibold">
+                      {comment.user.email}
+                    </span>
+                    <span class="ml-2">
+                      {comment.body}
+                    </span>
+                  </div>
+                <% end %>
+              </div>
+              <form phx-submit="comment" phx-value-id={post.id} class="flex border-t p-3">
+                <input
+                  name="body"
+                  placeholder="Add a comment..."
+                  class="flex-1 outline-none text-sm"
+                />
+
+                <button class="text-blue-500 font-semibold">
+                  Post
+                </button>
+              </form>
               
     <!-- Caption -->
               <div class="text-sm">
@@ -123,6 +148,15 @@ defmodule FamilyAppWeb.PostLive.Index do
     {:noreply, socket}
   end
 
+  def handle_event("comment", %{"id" => id, "body" => body}, socket) do
+    user = socket.assigns.current_scope.user
+    post = Social.get_post!(id)
+
+    Social.create_comment(user, post, body)
+
+    {:noreply, socket}
+  end
+
   def handle_info({:post_liked, post_id}, socket) do
     post = Social.get_post!(post_id)
 
@@ -132,5 +166,11 @@ defmodule FamilyAppWeb.PostLive.Index do
   @impl true
   def handle_info({:post_created, post}, socket) do
     {:noreply, stream_insert(socket, :posts, post, at: 0)}
+  end
+
+  def handle_info({:comment_created, post_id, _comment}, socket) do
+    post = Social.get_post!(post_id)
+
+    {:noreply, stream_insert(socket, :posts, post)}
   end
 end

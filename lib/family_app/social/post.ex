@@ -7,6 +7,7 @@ defmodule FamilyApp.Social.Post do
     field :image_path, :string
     belongs_to :user, FamilyApp.Accounts.User
     has_many :likes, FamilyApp.Social.Like
+    has_many :comments, FamilyApp.Social.Comment
     timestamps(type: :utc_datetime)
   end
 
